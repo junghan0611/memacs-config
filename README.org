@@ -114,13 +114,13 @@ Memacs의 원래 질문입니다.
 1. [[https://github.com/junghan0611/nixos-config][nixos-config]] - 재현 가능한 OS 환경
 2. [[https://github.com/junghan0611/doomemacs-config][doomemacs-config]] - 터미널 최적화 Emacs
 3. [[https://github.com/junghan0611/emacs-fulllab-config][emacs-fulllab-config]] - 실험 환경
-4. [[https://github.com/junghanacs/claude-config][claude-config]] - AI 메모리 시스템
+4. [[https://github.com/junghan0611/claude-config][claude-config]] - AI 메모리 시스템
 5. [[https://github.com/junghan0611/zotero-config][zotero-config]] - AI 쿼리 가능한 서지
 6. ★ [[https://github.com/junghan0611/memacs-config][memacs-config]] - 인간-AI 공유 인터페이스 ★
-7. [[https://github.com/junghanacs/meta-config][meta-config]] - 계층적 에이전트 아키텍처
+7. [[https://github.com/junghan0611/meta-config][meta-config]] - 계층적 에이전트 아키텍처
 
 데이터 소스:
-- [[https://github.com/junghanacs/self-tracking-data][self-tracking-data]] - 3-5년 삶의 패턴 (Samsung Health, atimelogger)
+- [[https://github.com/junghan0611/self-tracking-data][self-tracking-data]] - 3-5년 삶의 패턴 (Samsung Health, atimelogger)
 
 ---
 
@@ -528,9 +528,9 @@ echo "Memacs data updated!"
 
 *** -config 생태계
 
-- [[https://github.com/junghanacs/meta-config][meta-config]] - 계층적 에이전트 아키텍처
-- [[https://github.com/junghanacs/claude-config][claude-config]] - AI 메모리 시스템
-- [[https://github.com/junghanacs/self-tracking-data][self-tracking-data]] - 3-5년 삶의 패턴
+- [[https://github.com/junghan0611/meta-config][meta-config]] - 계층적 에이전트 아키텍처
+- [[https://github.com/junghan0611/claude-config][claude-config]] - AI 메모리 시스템
+- [[https://github.com/junghan0611/self-tracking-data][self-tracking-data]] - 3-5년 삶의 패턴
 
 *** 외부 참조
 
@@ -595,6 +595,3 @@ AI가 그 삶의 맥락을 이해할 수 있게 하며,
 * See Also
 
 - [[file:README-ORIGINAL.org][Original Memacs README]] - 원본 프로젝트 README
-- [[file:docs/PHILOSOPHY.org][철학적 배경]] - 왜 이 프로젝트가 필요한가
-- [[file:docs/ARCHITECTURE.org][아키텍처]] - 기술적 세부사항
-- [[file:docs/NEW-MODULES.org][신규 모듈]] - atimelogger, samsung_health, etc.
