@@ -1,356 +1,600 @@
-*What were you doing* on February 14th of 2007? On *which tasks* were
-you working on that very day you met your girl friend? When was the
-*last appointments* with your dentist? *Who called* you on telephone
-during that meeting with your customer last month?
-
-Most people can not answer such questions. *With Memacs you can!*
-
-Memacs extracts metadata (subjects, timestamps, contact information,
-...) from many different existing data sources (file names, emails,
-tweets, bookmarks, ...) on your computer and generates files which are
-readable by [[http://en.wikipedia.org/wiki/Emacs][GNU Emacs]] with [[http://orgmode.org/][Org mode]].
-
-Example:
-:    emails              -> memacs-maildir.py  \
-:    firefox history     -> memacs-firefox.py   |
-:    SMS                 -> memacs-sms.py       |
-:    RSS-feeds           -> memacs_rss.py       |
-:    bank statements     -> memacs-easybank.py  |>  Memacs
-:    postings            -> memacs-slrn.org     |
-:    git repository logs -> memacs_git.py       |
-:    svn repository logs -> memacs_svn.py      /
-:    |_________________|   |_________________|     |______|
-:    your personal data      Memacs modules        Org mode
-
-Memacs - as the central component of the system - is a hub for all the
-connectors that add data from individual data sources. Those connectors
-are called *Memacs modules* or short /module/.
-
-Your agenda automatically gets populated with entries similar to the example shown in the screenshot from [[http://arxiv.org/abs/1304.1332][the white paper]]:
-
-[[file:https://github.com/novoid/screencasts/raw/master/memacs/2012-04-08_Memacs_2008-09-15_archive.png]]
-
-You can see some demo data using the modulees for SMS, filenamedatestamps, Twitter, RSS, imap, phonecalls, and git.
-
-- *target group*: Users of  [[http://en.wikipedia.org/wiki/Emacs][Emacs]] and [[http://orgmode.org/][Org mode]]
-- *skills necessary*: creating/modifying shell script code; creating
-  scheduled tasks
-- *project hosted on* https://github.com/novoid/Memacs
-
-
-** Table of Contents
-- [[#installation][Installation]]
-- [[#getting-started][Getting started]]
-- [[#workflows][Workflows]]
-- [[#memacs-modules][Memacs modules]]
-- [[#changelog][Changelog]]
-- [[#example-story][Example story]]
-- [[#background][Background]]
-- [[#contribute][Contribute]]
-- [[#license][License]]
-
-** Installation
-
-*** Install using Pip
-
-The easiest way of installing Memacs is by using `pip`:
-
-: pip install memacs[all]
-
-This gets you the whole set of modules with all dependencies on your system.
-
-If you would like to define the dependencies more fine-grained, you
-can use one or more of the extras: =gps=, =rss=, =ical=, =lastfm=,
-=battery=, or =twitter= like the following example:
-
-: pip install memacs[gps,rss]
-
-*** Manual Setup from Git
-
-In case you prefer to set the environment "the old way", you can do it manually:
-
-- clone or download repository from github
-- make sure to use *Python version 3*
-- create a virtualenv or
-- export/set ~PYTHONPATH~
-
-: PYTHONPATH=/path/to/memacs
-
-- install dependencies
-
-: pip install -r requirements.txt
-
-** Getting Started
-
-The basic concept of using a Memacs module is following:
-
-1. Choose a Memacs module you want to use and set it up:
-   - Read the module descripion files in the ~docs~ folder.
-   - Each [[#memacs-modules][module]] shares global options but also comes with its very
-     own set of custom arguments.
-   - Manually start the module of your choice from the ~bin~ folder of
-     Memacs with the argument ~--help~, e.g. ~bin/memacs_csv.py
-     --help~ in your command line in order to get an overview of the
-     arguments of this module.
-   - You probably want to *develop and test a script (=.bat= or =.sh=)
-     for the module invocation* in the command line and ...
-2. When this script works as expected, set up a periodical invocation
-   so that your data gets converted to Org mode via Memacs regularily.
-   - This is usually done via operating system dependent methods:
-     - Windows: [[https://docs.microsoft.com/en-us/windows/desktop/taskschd/task-scheduler-start-page][Task Scheduler]]
-     - GNU/Linux: [[https://en.wikipedia.org/wiki/Cron][cron job]] or via [[https://wiki.archlinux.org/index.php/Systemd/Timers][systemd]]
-     - macOS: [[http://www.launchd.info/][launchd]]
-3. For an update from a running instance of Emacs, independent of a
-   recurrent schedule (e.g., Memacs' photo module after returning from
-   an excursion), you may add a key binding to Emacs, e.g. =C-c m p=
-   to your configuration
-
-   #+begin_src emacs-lisp
-     (defun mp-update-memacs-photos ()
-       "An extra (i.e., not cron-scheduled) run of Memacs' photo module."
-       (interactive)
-	 (shell-command
-	   (format "~/org/update-memacs-photos.sh")
-	 )
-     )
-
-     (global-set-key (kbd "C-c m p") 'mp-update-memacs-photos)
-   #+end_src
-
-   The script called requires the provision of the executable bit.
-   Additional background of this technique is compiled by Mickey
-   Petersen in [[https://www.masteringemacs.org/article/mastering-key-bindings-emacs][Mastering Key Bindings in Emacs]].
-4. Think of another Memacs module you might want to try ;-)
-
-Please make sure you also read the [[docs/FAQs_and_Best_Practices.org][FAQ's and best practices]], as it
-contains many tips and tricks on how to meet your requirements and on
-how to choose a reasonable setup.
-
-** Workflows
-
-Here are some workflows just to give you an initial impression how
-Memacs may give you much for digital fun.
-
-*** The Basics
-
-When one or more Memacs modules are set-up and data starts flowing in
-to your Memacs Org mode files, you have many options to use Memacs for
-your personal workflows.
-
-The most basic thing that changes with Memacs is that you might want
-to see Memacs-processed data in your agenda:
-
-Either you are generating (1) Org mode files that are within your
-[[https://orgmode.org/manual/Agenda-files.html][agenda files]] or you are generating (2) [[https://orgmode.org/manual/Archiving.html#Archiving][archive files]] whose more or
-less empty Org mode file stub is within your agenda files (as
-described in the [[https://github.com/novoid/Memacs/blob/master/docs/FAQs_and_Best_Practices.org#performance-and-scalability][FAQs]]).
-
-This way, the generated time-stamp information gets into your normal
-agenda (1) or in the [[https://orgmode.org/manual/Agenda-commands.html][extended in archives-mode]] (by pressing =v A= in
-your agenda) that also shows content of the archive files (2).
-
-*** Filename Time-Stamp and Friends
-
-A Memacs feature I personally use all the time provides a somewhat
-more complex workflow whose basic data is provided by the [[docs/memacs_filenametimestamps.org][filename
-time-stamp module]]. The module indexes all my files that contain
-ISO-datestamps or ISO-timestamps in their file names just like
-[[http://linux-sxs.org/utilities/updatedb.html][updatedb]] does for "locate".
-
-The fun starts, when this module is set-up and the file index is
-generated (nightly). With the elisp snippets mentioned in the module
-documentation, I am able to link to any of those files just by
-specifying their file name. This links never get broken since it does
-not matter in which folder files are located in any more.
-
-Please refer to [[https://github.com/novoid/dot-emacs/blob/master/config.org#handling-tsfile-links-memacs][my Emacs configuration]] and look out for all
-occurrences of =tsfile= (time-stamp file) which is my custom link for
-those files.
-
-I even extended this workflow such that my [[https://github.com/novoid/lazyblorg][blog system]] is able to [[https://github.com/novoid/lazyblorg/wiki/Images#embedding-tsfile-image-files][link
-to =tsfile:= images]] independent of their location. Awesome stuff.
-
-** Memacs Modules
-
-- [[docs/memacs_arbtt.org][arbtt]]
-- [[docs/memacs_battery.org][battery]]
-- [[docs/memacs_csv.org][csv]]
-- [[docs/memacs_filenametimestamps.org][filenametimestamps]]
-- [[file:docs/memacs_firefox_history.org][firefox_history]]
-- [[file:docs/memacs_chrome_history.org][chrome_history]]
-- [[docs/memacs_git.org][git]]
-- [[docs/memacs_gpx.org][gpx]]
-- [[docs/memacs_ical.org][ical]]
-- [[docs/memacs_imap.org][imap]]
-- [[docs/memacs_lastfm.org][lastfm]]
-- [[docs/memacs_mumail.org][mu]]
-- [[docs/memacs_phonecalls.org][phonecalls]]
-- [[docs/memacs_photos.org][photos]]
-- [[docs/memacs_rss.org][rss]]
-- [[docs/memacs_simplephonelogs.org][simplephonelogs]]
-- [[docs/memacs_sms.org][sms]]
-- [[docs/memacs_svn.org][svn]]
-- [[docs/memacs_twitter.org][twitter]]
-- [[docs/memacs_whatsapp.org][whatsapp]]
-- [[docs/memacs_kodi.org][KODI logs]]
-
-This module is an example for developers: [[docs/memacs_csv.org]]
-
-Those modules are *not* adopted to the new unified framework yet:
-
-- [[tmp/emails/maildir/memacs-maildir.org][maildir]]
-- [[tmp/emails/mbox/memacs-mbox.org][mbox]] (also useful for newsgroups)
-  - see also [[tmp/emails/mbox/works-for-me-hack/memacs-mbox.org]]
-
-- *bank account*:
-  - [[http://www.easybank.at][easybank.at]]: see [[tmp/bank_statements/easybank.at/memacs-easybank.org]]
-
-- *newsgroups*
-  - *[[http://en.wikipedia.org/wiki/Slrn][slrn]]*: see [[tmp/emails/mbox/works-for-me-hack/memacs-mbox.org]]
-
-Following modules exist as a rough idea only and might get implemented
-some day (by you?):
-
-- *[[http://karl-voit.at/tagstore/][tagstore]]*: see [[tmp/tagstore/memacs-tagstore.org]]
-
-- *calendar*:
-  - [[http://www.jpilot.org/][JPilot]]-datebook: see [[tmp/calendars/memacs-jpilot-datebook.org]]
-
-- *tasks*:
-  - [[http://www.jpilot.org/][JPilot]]-todos: see [[tmp/tasklists/jpilot-todos/memacs-jpilot-todos.org]]
-
-- *blog_systems*:
-  - [[http://en.wikipedia.org/wiki/Serendipity_(weblog_software)][Serendipity]]: see [[tmp/blog_systems/serendipity/memacs-serendipity.org]]
-
-** Changelog
-
-- Version 2020.06.05.1
-  - Features
-    - New module: [[https://github.com/novoid/Memacs/blob/master/docs/memacs_kodi.org][memacs_kodi]]
-    - Andrea Ghensi [[https://github.com/novoid/Memacs/pull/100][provided an improved pip setup method]]
-  - Bugfixes
-    - fix chrome.py output to include url and title for org headings
-    - many improvements for the Chrome module
-    - filenametimestamps: fixed check_datestamp_correctness ([[https://github.com/novoid/Memacs/issues/97][#97]])
-
-- Version 2019.11.06.1
-  - Features
-    - [[https://github.com/novoid/orgformat][orgformat is now an external library]]
-  - Bugfixes
-    - Fix problems when locale is not en_US
-
-- Versions prior to 2019-10-09.1 are not documented using this
-  changelog. Please read the git commit messages.
-
-* Example Story
-
-Imagine you are already using Memacs.
-
-When remembering that day, when you joined an interesting talk about
-«[[http://en.wikipedia.org/wiki/Getting_Things_Done][Getting Things Done]]» (GTD), you start up your GNU Emacs with your main
-Org mode file. There you go to the Agenda-view and select this
-specific day a couple of months ago.
-
-There it is, from 2pm to 3pm you scheduled this talk in your calendar.
-And then you realize that within this time frame, there appear some
-[[http://en.wikipedia.org/wiki/Jpeg][JPEG files]] containing an [[http://www.cl.cam.ac.uk/~mgk25/iso-time.html][ISO 8601]] time stamp[1] are indexed by one
-module. (filenametimestamp-module)
-
-This image contains a slide you found interesting and which you
-photographed using your sleek smartphone. Who would remember having
-taken a picture during a talk?
-
-Ten minutes after the talk you wrote a short message on [[http://Twitter.com][Twitter]] where
-you mentioned useful URLs for your followers. This time those URLs are
-handy for yourself too! (Twitter-module)
-
-On the evening of that day you see an entry of an incoming email from
-the author of the talk. Now you remember having had a cool
-conversation at the end of the talk where he promised you some
-additional information about that nice little GTD tool on his
-computer. Great that you got that link to that email too. Without
-Memacs you would probably never remembered that email again.
-(Maildir-module)
-
-And then there were some bookmarks you saved this day, almost all
-related to great ideas you got from the GTD talk. (delicious-module)
-
-This small story shows only a few use cases where different modules
-combine given data sources and their information to provide an overall
-view related to an event. Since Org mode has got links, no actual data
-has to be duplicated (except the meta data extracted by Memacs).
-Emails, files, bookmarks, and so forth are linked rather than copied.
-
-[1] with periods instead of colons - just because the [[http://msdn.microsoft.com/en-us/library/aa365247(v%3Dvs.85).aspx#naming_conventions][ancient
-limitations of Microsoft based file systems]]; like «2011-02-14T14.35.42
-ideas.jpg»
-
-* Background
-
-In 1945, [[http://en.wikipedia.org/wiki/Vannevar_Bush][Vannevar Bush]] wrote a famous article «[[http://en.wikipedia.org/wiki/As_We_May_Think][As We May Think]]» where
-he develops the idea of having a «memory extender» called *Memex*. The
-memex can store all letters, books, and other information which are
-related to a person.
-
-Besides having foreseen several technologies like hypertext, he
-defined a device that holds all metadata and data and provides
-associative trails to access information.
-
-In the last decade of the previous century Microsoft Research had a
-research program that resulted in [[http://en.wikipedia.org/wiki/MyLifeBits][MyLifeBits]]. This software tried to
-store each information of the user like office documents, screenshots,
-name of active windows on the desktop computer, and even automatically
-took photographs ([[http://en.wikipedia.org/wiki/Sensecam][SenseCam]]). This word did not result in any (open)
-software product. Bell and Gemmell wrote a book called «[[http://www.amazon.de/gp/product/0525951342/ref%3Das_li_ss_tl?ie%3DUTF8&tag%3Dkarlssuder-21&linkCode%3Das2&camp%3D1638&creative%3D19454&creativeASIN%3D0525951342][Total Recall]]».
-
-The Memacs project tries to implement the ideas of Vannevar Bush's
-vision with open source and open standards. Hence, it's name «Memacs»
-is the obvious combination of «[[http://www.gnu.org/software/emacs/][GNU Emacs]]» and «Memex».
-
-Memacs uses GNU Emacs Org mode to visualize and access information
-extracted by Memacs modules: using tags, time stamps, full text
-search, and so forth GNU Emacs is able to derive different
-views. The most important view probably is the [[http://orgmode.org/org.html#Agenda-Views][Agenda-view]] where you
-can see anything that happened during a specific day/week/month
-according to the time frame selected. But you can derive other views
-too. For example you can choose to generate a condensed search result
-using a [[http://en.wikipedia.org/wiki/Boolean_algebra_(logic)][boolean combination]] of tags.
-
-Related to Memacs, the project founder developed a research software
-called *[[http://karl-voit.at/tagstore/][tagstore]]*. This system allows users to store (local) files
-using tags without a hierarchy of folders. As a natural extension,
-tagstore targets associative access for (local) files. You might want
-to check out tagstore too. Memacs and tagstore are a very useful
-combination.
-
-If you do like to know how to efficiently organize digital files in a
-simple and operating system independent way, read [[http://karl-voit.at/managing-digital-photographs/][this blog post]] from
-Karl. It might give you ideas for your workflows as well.
-
-Karl also wrote [[http://arxiv.org/abs/1304.1332][a whitepaper on Memacs]] which describes Memacs from a
-scientists point of view.
-
-* Similar Projects
-
-- In https://github.com/novoid/Memacs/issues/88, Alex links to a
-  browser extension from [[https://worldbrain.io/][WorldBrain]] called [[https://github.com/WorldBrain/Memex][Memex]].
-- https://github.com/karlicoss/orger has similar goals: converting
-  data into Org mode
-
-* Contribute! We are looking for your ideas:
-
-If you want to contribute to this cool project, please fork and
-contribute or write an additional module!
-
-See [[docs/FAQs_and_Best_Practices.org]] for more developing information.
-
-We are sure that there are a *lot* of cool ideas for other modules out
-there! This is just the beginning!
-
-Memacs is designed with respect to minimal effort for new modules.
-
-We are using [[http://www.python.org/dev/peps/pep-0008/][Python PEP8]] and [[http://en.wikipedia.org/wiki/Test-driven_development][Test Driven Development (TDD)]].
-
-* License
-
-Memacs is licensed under the GPLv3 [[license.txt][license]].
+#+title:      Memacs-Config: 인간-AI 공유 인터페이스
+#+date:       [2025-10-15 Tue 14:30]
+#+filetags:   :memacs:memex:org-mode:human-ai:interface:
+#+identifier: 20251015T143000
+#+export_file_name: README.md
+
+* Memacs-Config: 인간-AI 공유 인터페이스
+
+**Fork from**: [[https://github.com/novoid/Memacs][novoid/Memacs]]
+**목적**: Memex의 실현 - "텍스트 기반 프론트엔드"
+**철학**: "Single Source of Truth for Human and AI"
+**상태**: 🔬 ACTIVE DEVELOPMENT
+**업데이트**: 2025-10-15
+
+#+begin_quote
+"What were you doing on February 14th of 2007?"
+
+Memacs의 원래 질문입니다.
+
+하지만 2025년, 우리는 더 큰 질문을 던집니다:
+
+"AI가 나를 이해하려면 무엇이 필요한가?"
+
+답: 투명하고, 통제 가능하며, 표준화된 나의 삶의 기록
+→ Memacs = 인간과 AI가 공유하는 단일 진실의 원천
+#+end_quote
+
+---
+
+** 🎯 이 프로젝트의 존재 이유
+
+*** 문제: 인간과 AI의 인터페이스 불일치
+
+대부분의 시스템:
+- 인간 → 화려한 대시보드, 그래프, UI
+- AI → 데이터베이스, API, JSON
+
+결과:
+- 데이터 중복
+- 동기화 문제
+- 진실의 원천 불명확
+- AI 접근 시 API 비용 발생
+
+*** 해결: Memacs = 단일 진실의 원천
+
+#+begin_src
+다양한 데이터 소스
+    ↓ Memacs Modules
+통일된 Org 파일 (~/org/memacs/*.org)
+    ↓↑ (양방향)
+┌──────────────┬──────────────┐
+│    인간      │      AI      │
+│  Org-agenda  │  File Read   │
+│  (시각화)    │  (Context)   │
+└──────────────┴──────────────┘
+#+end_src
+
+**핵심**:
+- 인간: Emacs Org-agenda로 시각화
+- AI: 동일한 Org 파일을 context로 읽음
+- 형식: 텍스트 (투명), Git (버전 관리), Org-mode (표준화)
+
+---
+
+** 🌟 완전한 맥락: -config 생태계에서의 위치
+
+이 프로젝트는 **"시간과정신의방"** 생태계의 핵심 레이어입니다.
+
+*** 전체 아키텍처
+
+#+begin_src
+┌─────────────────────────────────────────────────┐
+│  Layer 7: Knowledge Publishing                  │
+│  - notes.junghanacs.com                         │
+└─────────────────────────────────────────────────┘
+                     ↑
+┌─────────────────────────────────────────────────┐
+│  Layer 6: Agent Orchestration (meta-config)     │
+│  - Meta Agent ↔ Domain Agents                   │
+└─────────────────────────────────────────────────┘
+                     ↑↓
+┌─────────────────────────────────────────────────┐
+│  Layer 5: Human-AI Shared Interface (THIS!)     │
+│  ★ memacs-config = Memex의 실현 ★              │
+│                                                 │
+│  역할: Universal Translator                     │
+│  - 모든 데이터 소스 → Org-mode 통일           │
+│  - 시간 기반 통합 (타임스탬프)                 │
+│  - 투명성 + 통제성 + AI 접근성                 │
+└─────────────────────────────────────────────────┘
+                     ↑
+┌─────────────────────────────────────────────────┐
+│  Layer 4: AI Agent Memory (claude-config)       │
+└─────────────────────────────────────────────────┘
+                     ↑
+┌─────────────────────────────────────────────────┐
+│  Layer 3: Knowledge Management                  │
+│  - Emacs/Org-mode                               │
+└─────────────────────────────────────────────────┘
+                     ↑
+┌─────────────────────────────────────────────────┐
+│  Layer 2: Development Environment               │
+│  - doomemacs-config                             │
+└─────────────────────────────────────────────────┘
+                     ↑
+┌─────────────────────────────────────────────────┐
+│  Layer 1: Infrastructure (nixos-config)         │
+└─────────────────────────────────────────────────┘
+#+end_src
+
+*** 관련 프로젝트들
+
+-config 생태계:
+1. [[https://github.com/junghan0611/nixos-config][nixos-config]] - 재현 가능한 OS 환경
+2. [[https://github.com/junghan0611/doomemacs-config][doomemacs-config]] - 터미널 최적화 Emacs
+3. [[https://github.com/junghan0611/emacs-fulllab-config][emacs-fulllab-config]] - 실험 환경
+4. [[https://github.com/junghanacs/claude-config][claude-config]] - AI 메모리 시스템
+5. [[https://github.com/junghan0611/zotero-config][zotero-config]] - AI 쿼리 가능한 서지
+6. ★ [[https://github.com/junghan0611/memacs-config][memacs-config]] - 인간-AI 공유 인터페이스 ★
+7. [[https://github.com/junghanacs/meta-config][meta-config]] - 계층적 에이전트 아키텍처
+
+데이터 소스:
+- [[https://github.com/junghanacs/self-tracking-data][self-tracking-data]] - 3-5년 삶의 패턴 (Samsung Health, atimelogger)
+
+---
+
+** 💡 철학적 기반: Memex → Memacs → AI 시대
+
+*** Memex (1945, Vannevar Bush)
+
+#+begin_quote
+"Consider a future device for individual use,
+ which is a sort of mechanized private file and library"
+#+end_quote
+
+**비전**:
+- 개인의 모든 기록을 한곳에
+- 시간 기반 탐색
+- 연상적 연결 (associative trails)
+- 투명한 제어
+
+*** Memacs (2012, Karl Voit)
+
+→ Memex의 실현:
+- Org-mode = 구조화된 텍스트
+- Git = 버전 관리
+- Emacs = 확장 가능한 환경
+- 타임스탬프 = 시간 기반 통합
+
+*** AI 시대 (2025, This Project)
+
+→ Memacs + AI Agent:
+- Org-mode = 인간과 AI의 공통 언어
+- 단일 진실의 원천 (Single Source of Truth)
+- 투명성 (텍스트 파일)
+- 통제성 (Git, 외부 서비스 불필요)
+- AI 접근성 (API 비용 0원)
+
+---
+
+** 🏗️ 아키텍처
+
+*** 데이터 흐름
+
+#+begin_src
+Input (다양한 소스):
+├─ self-tracking-data/
+│  ├─ Samsung Health (수면, 운동, HRV)
+│  └─ atimelogger (시간 추적 DB)
+├─ ~/sync/org/
+│  ├─ diary.org (CLOCK 엔트리)
+│  └─ journal/ (일일 노트)
+├─ Git repositories
+├─ Photos (EXIF 타임스탬프)
+└─ Zotero (읽기 기록)
+
+        ↓ Memacs Modules (Python)
+
+Output (통일된 Org):
+~/org/memacs/
+├─ sleep.org          (수면 데이터)
+├─ timelog.org        (시간 추적)
+├─ work-sessions.org  (딥워크 세션)
+├─ git.org            (커밋 기록)
+├─ photos.org         (사진 타임라인)
+└─ reading.org        (독서 기록)
+
+        ↓↑ (양방향 참조)
+
+┌─────────────────┬─────────────────┐
+│  Human          │  AI             │
+│                 │                 │
+│  Emacs          │  Life-Context   │
+│  Org-agenda     │  Agent          │
+│                 │                 │
+│  C-c a a        │  reads:         │
+│  → Week view    │  ~/org/memacs/  │
+│                 │                 │
+│  투명한         │  패턴 분석:     │
+│  Raw Dashboard  │  수면-생산성    │
+│                 │  상관관계       │
+└─────────────────┴─────────────────┘
+#+end_src
+
+*** Memacs 모듈 (기존 + 신규)
+
+*기존 모듈* (novoid/Memacs):
+- ~memacs_git.py~: Git commits
+- ~memacs_photos.py~: Photos with EXIF
+- ~memacs_ical.py~: Calendar events
+- ~memacs_sms.py~: SMS messages
+- ~memacs_rss.py~: RSS feeds
+- ~memacs_firefox.py~: Browser history
+- ~memacs_twitter.py~: Tweets
+- ~memacs_lastfm.py~: Music listening
+
+*신규 모듈* (이 프로젝트에서 추가):
+- ~memacs_atimelogger.py~: Time tracking (atimelogger DB)
+- ~memacs_samsung_health.py~: Sleep, HRV, exercise (Samsung Health CSV)
+- ~memacs_diary_clocks.py~: CLOCK entries from diary.org
+- ~memacs_zotero.py~: Bibliography and reading history
+
+---
+
+** 🔥 왜 이것이 혁명적인가?
+
+*** 기존 시스템들의 한계
+
+*Notion, Obsidian, Roam Research*:
+- ❌ 데이터: 클라우드 또는 폐쇄 포맷
+- ❌ AI 접근: API 비용 또는 불가능
+- ❌ 통제: 제한적
+
+*Google Calendar, Todoist, etc*:
+- ❌ 데이터: 벤더 락인
+- ❌ AI 접근: OAuth + API 요금
+- ❌ 통제: 불투명
+
+*Self-tracking 앱들*:
+- ❌ 데이터: 앱마다 고립됨
+- ❌ 통합: 수동 export/import
+- ❌ AI 접근: 거의 불가능
+
+*** Memacs의 혁명
+
+#+begin_src yaml
+투명성:
+  - 모든 데이터가 텍스트 파일
+  - Git으로 버전 관리
+  - 숨김 없는 Raw 데이터
+  - Org-mode = 인간이 읽을 수 있는 형식
+
+통제성:
+  - 완전한 소유권
+  - 외부 서비스 불필요
+  - 이식성 100%
+  - self-hosting 가능
+
+AI_접근성:
+  - API 비용 0원
+  - 무제한 컨텍스트
+  - 표준화된 형식 (Org-mode)
+  - Life-Context Agent가 직접 읽음
+
+통합성:
+  - 단일 형식 (Org-mode)
+  - 시간축 기반
+  - 연관성 (Tags, Properties)
+  - 모든 데이터 소스 통합
+#+end_src
+
+---
+
+** 🎨 구체적 예시
+
+*** Org 파일 형식
+
+#+begin_src org
+* 2025-10-15 화요일
+** [2025-10-15 화 23:30]--[2025-10-16 수 07:15] 수면 😴
+   :PROPERTIES:
+   :ID:       sleep_20251015
+   :DURATION: 7.75h
+   :QUALITY:  85%
+   :DEEP_SLEEP: 2.1h
+   :REM_SLEEP: 1.8h
+   :LIGHT_SLEEP: 3.85h
+   :SOURCE:   Samsung Health
+   :END:
+
+** 09:00-11:30 DEEPWORK 🎯
+   :PROPERTIES:
+   :ID:       timelog_20251015_01
+   :CATEGORY: work
+   :DURATION: 2.5h
+   :PROJECT:  Family-Config
+   :ENERGY:   high
+   :SOURCE:   atimelogger
+   :END:
+
+** 14:00-15:45 Reading 📚
+   :PROPERTIES:
+   :ID:       timelog_20251015_02
+   :CATEGORY: learning
+   :DURATION: 1.75h
+   :BOOK:     [[zotero:bush1945memex][As We May Think]]
+   :SOURCE:   atimelogger + Zotero
+   :END:
+#+end_src
+
+*** 인간이 보는 것 (Org-agenda)
+
+#+begin_example
+Week-agenda (W42):
+월요일      _______________________________________________________________
+  08:30...... TODO Family-Config A2A Server 구현
+  09:00-11:30 DEEPWORK 🎯 (Family-Config)
+  23:30...... [수면] 7.75h ⭐ 목표 달성!
+  
+화요일      _______________________________________________________________
+  09:00-11:30 DEEPWORK 🎯 (memacs-config README)
+  14:00-15:45 Reading 📚 (Vannevar Bush)
+  23:45...... [수면] 8.2h ⭐⭐ 회복!
+#+end_example
+
+*** AI가 보는 것 (Life-Context Agent)
+
+#+begin_src typescript
+// Life-Context Agent reads:
+const sleepData = parseOrgFile('~/org/memacs/sleep.org');
+const timelogData = parseOrgFile('~/org/memacs/timelog.org');
+
+// 분석:
+const avg_sleep = calculateAverage(sleepData, 7); // 최근 7일
+// → 7.2시간 (양호!)
+
+const deepwork_pattern = analyzePattern(timelogData);
+// → 수면 > 7h일 때 딥워크 4.2시간
+// → 수면 < 6h일 때 딥워크 2.1시간
+// → 상관계수: 0.78 (강한 양의 상관관계)
+
+// 제안:
+if (avg_sleep < 6.5) {
+  return "수면 부족 감지. 프로젝트 일정 조정 권장";
+}
+#+end_src
+
+---
+
+** 🚀 시작하기
+
+*** 1. 설치
+
+#+begin_src bash
+# Clone this repository
+git clone https://github.com/junghan0611/memacs-config.git ~/repos/gh/memacs-config
+cd ~/repos/gh/memacs-config
+
+# Python 3 필수
+python3 -m venv venv
+source venv/bin/activate
+
+# 의존성 설치
+pip install -r requirements.txt
+#+end_src
+
+*** 2. 신규 모듈 테스트 (개발 중)
+
+#+begin_src bash
+# atimelogger
+python3 memacs/atimelogger.py \
+  -d ~/repos/gh/self-tracking-data/atimelogger/database.db3 \
+  -o ~/org/memacs/timelog.org
+
+# Samsung Health
+python3 memacs/samsung_health.py \
+  -f ~/repos/gh/self-tracking-data/samsunghealth_*/com.samsung.shealth.sleep.*.csv \
+  -o ~/org/memacs/sleep.org
+
+# diary.org CLOCK entries
+python3 memacs/diary_clocks.py \
+  -f ~/sync/org/20220101T010100--diary.org \
+  -o ~/org/memacs/work-sessions.org
+#+end_src
+
+*** 3. Org-agenda 설정
+
+#+begin_src elisp
+;; ~/.doom.d/config.el 또는 ~/.emacs.d/init.el
+
+(setq org-agenda-files
+      '("~/org/"
+        "~/org/journal/"
+        "~/org/memacs/"))  ; ← Memacs 파일 추가!
+
+;; Custom agenda view: Life Overview
+(add-to-list 'org-agenda-custom-commands
+  '("l" "Life Overview"
+    ((agenda "" ((org-agenda-span 7)))      ; 이번 주
+     (tags "DEEPWORK")                       ; 딥워크 세션
+     (tags "sleep")                          ; 수면 기록
+     (todo "TODO"))))                        ; 할 일
+
+;; 키바인딩
+(global-set-key (kbd "C-c l") 
+  (lambda () (interactive) (org-agenda nil "l")))
+#+end_src
+
+*** 4. 일일 업데이트 (Cron)
+
+#+begin_src bash
+# ~/org/memacs/update-all.sh
+#!/bin/bash
+
+cd ~/repos/gh/memacs-config
+source venv/bin/activate
+
+# 모든 모듈 실행
+python3 memacs/atimelogger.py -d ~/repos/gh/self-tracking-data/atimelogger/database.db3 -o ~/org/memacs/timelog.org
+python3 memacs/samsung_health.py -f ~/repos/gh/self-tracking-data/samsunghealth_*/sleep.csv -o ~/org/memacs/sleep.org
+python3 memacs/diary_clocks.py -f ~/sync/org/20220101T010100--diary.org -o ~/org/memacs/work-sessions.org
+
+# Git commit
+cd ~/org/memacs
+git add -A
+git commit -m "Update memacs data $(date +%Y-%m-%d)"
+
+echo "Memacs data updated!"
+#+end_src
+
+#+begin_src bash
+# Cron 설정 (매일 오전 6시)
+# crontab -e
+0 6 * * * /home/goqual/org/memacs/update-all.sh
+#+end_src
+
+---
+
+** 📊 실제 사용 시나리오
+
+*** 시나리오: "최근 수면 패턴 분석해서 프로젝트 일정 조정해줘"
+
+#+begin_src
+1. User (Emacs agent-shell):
+   "최근 수면 패턴 분석해서 프로젝트 일정 조정해줘"
+
+2. Meta Agent (Claude Code):
+   - Intent: "수면 패턴 분석" + "일정 조정"
+   - 판단: Life-Context + Personal 도메인
+
+3. Life-Context Agent:
+   reads ~/org/memacs/sleep.org:
+   - 최근 7일 평균 수면: 6.2시간 (부족!)
+   - 금요일 수면: 5.1시간 (최악)
+   
+   reads ~/org/memacs/timelog.org:
+   - 딥워크 시간: 월~목 4시간, 금 1.5시간
+   
+   분석:
+   - 상관관계: 수면 < 6h → 딥워크 50% 감소
+
+4. Meta Agent:
+   - 현재 진행 중: Family-Config 구현
+   - 제안: 금요일 → 월요일 이동
+
+5. Personal Agent:
+   - ~/org/projects/ 수정
+   - Git commit
+
+6. Response (Emacs Org-agenda):
+   ✅ 일정 조정 완료
+   
+   분석:
+   - 최근 7일 평균 수면 6.2시간 (목표 7.5h)
+   - 수면 부족 시 딥워크 50% 감소 확인
+   
+   조치:
+   - Family-Config 작업: 금→월 이동
+   - 제안: 주말 충분한 휴식
+#+end_src
+
+**핵심**: 
+- 사용자는 한 번만 요청
+- AI는 Memacs에서 모든 컨텍스트 자동 확인
+- 결과는 Org-agenda에서 투명하게 확인
+- 모든 것이 텍스트 파일, Git 버전 관리
+
+---
+
+** 🎯 로드맵
+
+*** Phase 1: 신규 모듈 개발 (2025 Q4)
+
+- [ ] ~memacs_atimelogger.py~
+- [ ] ~memacs_samsung_health.py~
+- [ ] ~memacs_diary_clocks.py~
+- [ ] ~memacs_zotero.py~
+
+*** Phase 2: Life-Context Agent 연동 (2025 Q4)
+
+- [ ] Org 파일 파서 구현
+- [ ] 수면-생산성 패턴 분석
+- [ ] 시간 할당 최적화 알고리즘
+- [ ] Meta Agent 통합
+
+*** Phase 3: 생태계 통합 (2026 Q1)
+
+- [ ] meta-config A2A 프로토콜
+- [ ] Family-Config Domain Agent
+- [ ] 실시간 업데이트 (inotify)
+- [ ] Org-agenda custom views
+
+*** Phase 4: 커뮤니티 (2026 Q2+)
+
+- [ ] 신규 모듈 문서화
+- [ ] 사용 가이드 (한글/영문)
+- [ ] upstream PR (novoid/Memacs)
+- [ ] 커뮤니티 피드백 반영
+
+---
+
+** 🔗 관련 링크
+
+*** 원본 프로젝트
+
+- [[https://github.com/novoid/Memacs][novoid/Memacs]] - Original Memacs project
+- [[http://arxiv.org/abs/1304.1332][Memacs White Paper]] - Karl Voit's dissertation
+
+*** -config 생태계
+
+- [[https://github.com/junghanacs/meta-config][meta-config]] - 계층적 에이전트 아키텍처
+- [[https://github.com/junghanacs/claude-config][claude-config]] - AI 메모리 시스템
+- [[https://github.com/junghanacs/self-tracking-data][self-tracking-data]] - 3-5년 삶의 패턴
+
+*** 외부 참조
+
+- [[https://github.com/xenodium/acp.el][acp.el]] by xenodium - ACP Client for Emacs
+- [[https://github.com/xenodium/agent-shell][agent-shell]] by xenodium - Agent UI
+
+*** 철학적 배경
+
+- [[https://notes.junghanacs.com][힣's 디지털가든]] - 1,400+ org files
+- Memex (1945) - Vannevar Bush
+- "시간과정신의방" - 인간-AI 협업 철학
+
+---
+
+** 📝 라이선스
+
+- Original Memacs: GPLv3 (novoid/Memacs)
+- This fork: GPLv3
+- 신규 모듈: GPLv3
+
+---
+
+** 👤 저자
+
+**Junghan Kim** (junghanacs)
+
+- Website: [[https://notes.junghanacs.com][힣's 디지털가든]]
+- GitHub: [[https://github.com/junghan0611][@junghanacs]]
+- Email: junghanacs@gmail.com
+
+---
+
+** 🙏 감사
+
+- **Karl Voit** (novoid) - Original Memacs creator
+- **Vannevar Bush** - Memex 비전 (1945)
+- **Álvaro Ramírez** (xenodium) - acp.el, agent-shell
+- **Org-mode Community** - 놀라운 도구
+
+---
+
+** 💭 마지막으로
+
+#+begin_quote
+"Memacs는 단순히 데이터를 Org-mode로 변환하는 도구가 아닙니다.
+
+그것은 인간의 삶을 투명하게 기록하고,
+AI가 그 삶의 맥락을 이해할 수 있게 하며,
+둘 사이의 진정한 협업을 가능하게 하는
+
+**존재 대 존재의 인터페이스**입니다."
+
+— 힣 (Junghan), 2025-10-15
+#+end_quote
+
+---
+
+**상태**: 🔬 ACTIVE DEVELOPMENT
+**다음 업데이트**: ~memacs_atimelogger.py~ 구현
+**기여 환영**: Issues and PRs welcome!
+
+* See Also
+
+- [[file:README-ORIGINAL.org][Original Memacs README]] - 원본 프로젝트 README
+- [[file:docs/PHILOSOPHY.org][철학적 배경]] - 왜 이 프로젝트가 필요한가
+- [[file:docs/ARCHITECTURE.org][아키텍처]] - 기술적 세부사항
+- [[file:docs/NEW-MODULES.org][신규 모듈]] - atimelogger, samsung_health, etc.
